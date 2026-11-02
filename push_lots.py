@@ -105,6 +105,20 @@ LOTS = [
         "prixKwh": 0.145, "pagoCEE": 174.30, "coutM2": 10, "splitAV": 0.5, "chargeLabel": "Pago CEE (€/dossier)",
         "actuaciones": A([["Teolindo Escuredo Remesal", 12749, 73], ["Jose Luis Cuesta", 40189, 280.26]]),
     },
+    {
+        "ref": "CA20260370 · G10", "vague": "Galicia 10", "ccaa": "Galicia", "date": "2026-06",
+        "statut": "À facturer", "part": "GreenFlex", "mode": "detail",
+        "prixKwh": 0.145, "pagoCEE": 165.60, "coutM2": 10, "splitAV": 0.5, "chargeLabel": "Pago CEE (€/dossier)",
+        "actuaciones": A([
+            ["Ceferino Laranjo Duarte (Purificacion)", 7951, 79],
+            ["Benigno Fidalgo Rodriguez (Ubalda Vidueira García)", 12580, 71.43],
+            ["Antonio Dos Santos De Silva", 12763, 89],
+            ["MARIA DEL CARMEN FERNANDEZ YAÑEZ (LG CARREETERA 38)", 12906, 80],
+            ["MARCOS PEREZ FERREIRA (RES010)", 16116, 67.03],  # 27,38 + 39,65 m²
+            ["Marcos Perez Ferreira (RES010)", 18656, 79.24],  # 39 + 40,24 m²
+            ["Francisco Javier Gañan Rincon", 19455, 110],
+        ]),
+    },
 ]
 
 DOC = f"https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default)/documents/crm/state"

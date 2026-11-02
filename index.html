@@ -782,13 +782,23 @@ function seed(){
         ["Teolindo Escuredo Remesal",12749,73], ["Jose Luis Cuesta",40189,280.26],
       ].map(a=>({p:a[0],kwh:a[1],m2:a[2]}))
     },
+    // 7 dossiers Comercial Renovantis (hors FHE ×8) ; surfaces en deux parties additionnées (act. 13 et 14, RES010)
+    {id:id(), ref:"CA20260370 · G10", vague:"Galicia 10", ccaa:"Galicia", date:"2026-06", statut:"À facturer", part:"GreenFlex",
+      mode:"detail", prixKwh:0.145, pagoCEE:165.60, coutM2:10, splitAV:0.5, chargeLabel:"Pago CEE (€/dossier)",
+      actuaciones:[
+        ["Ceferino Laranjo Duarte (Purificacion)",7951,79], ["Benigno Fidalgo Rodriguez (Ubalda Vidueira García)",12580,71.43],
+        ["Antonio Dos Santos De Silva",12763,89], ["MARIA DEL CARMEN FERNANDEZ YAÑEZ (LG CARREETERA 38)",12906,80],
+        ["MARCOS PEREZ FERREIRA (RES010)",16116,67.03], ["Marcos Perez Ferreira (RES010)",18656,79.24],
+        ["Francisco Javier Gañan Rincon",19455,110],
+      ].map(a=>({p:a[0],kwh:a[1],m2:a[2]}))
+    },
   ]};
 }
 function id(){return "l"+Math.random().toString(36).slice(2,9)}
 
 // Lots débloqués à verser dans la base partagée depuis le seed : importés une seule fois par réf GreenFlex
 // (state.imported en garde la trace, un lot supprimé ensuite ne revient pas)
-const PENDING_REFS=["CA20260414","CA20260308","CA20260434","CA20260156","CA20260159","CA20260421"];
+const PENDING_REFS=["CA20260414","CA20260308","CA20260434","CA20260156","CA20260159","CA20260421","CA20260370"];
 const refKey=r=>String(r||"").split(" · ")[0].toLowerCase().replace(/\s+/g,"");
 function importPending(){
   const done=state.imported||(state.imported=[]), lots=seed().lots; let changed=false;
