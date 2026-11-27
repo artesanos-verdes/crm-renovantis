@@ -793,7 +793,7 @@ function seed(){
       ].map(a=>({p:a[0],kwh:a[1],m2:a[2]}))
     },
     // Lot Ness (hors GreenFlex) : Ness a payé Renovantis à 0,125 €/kWh (fiche interne à 0,140), Renovantis a payé Icerti.
-    // kWh retenus par Ness (266 083) ; act. 7, 10, 14 et 15 : surface absente de la fiche, prise dans le CRM Artesanos Verdes
+    // kWh retenus par Ness (266 083) ; surfaces et Pago CEE de la fiche Ness mise à jour
     {id:id(), ref:"P00782 · Galicia NESS", vague:"Galicia NESS", ccaa:"Galicia", date:"2026-11", statut:"À facturer", part:"NESS",
       encaisseRN:33101.64, encaisseNote:"I-26-09-2 (30 %) + I-26-11-1 (70 %)",
       mode:"detail", prixKwh:0.125, pagoCEE:165.60, coutM2:10, splitAV:0.5, chargeLabel:"Pago CEE (€/dossier)",
@@ -801,11 +801,11 @@ function seed(){
         ["Maria Aurora Yañez Dominguez",17855,94], ["María Estrella Rodríguez Guerra",31372,139],
         ["Concepción Rodriguez Garcia",15675,119], ["Pablo Dieguez Ortega",11795,77],
         ["Maria Teresa Barreira Ferreira/Francisco Gonzalez",17622,126], ["Pilar Rodriguez Vidueira",21978,132],
-        ["Jesus Luis Barrera",12354,106], ["Genoveva Martinez Fraiz",18214,108],
-        ["Indalecio Garcia Martinez/Pilar",13471,82], ["Luis Villarino Alvarez",14141,65],
+        ["Jesus Luis Barrera",12354,105], ["Genoveva Martinez Fraiz",18214,108],
+        ["Indalecio Garcia Martinez/Pilar",13471,82], ["Luis Villarino Alvarez",14141,70],
         ["Leopoldo Barja Barreira",18235,111], ["Encarnacion Ferreira Dieguez",13173,86],
-        ["Ceferino Laranjo Duarte",19129,110], ["Maximina Blanco Dieguez/FLORINDA",16928,118],
-        ["Antonio Quintairos Folgoso",24141,67],
+        ["Ceferino Laranjo Duarte",19129,110], ["Maximina Blanco Dieguez/FLORINDA",16928,75],
+        ["Antonio Quintairos Folgoso",24141,101],
       ].map(a=>({p:a[0],kwh:a[1],m2:a[2]}))
     },
   ]};
@@ -815,7 +815,7 @@ function id(){return "l"+Math.random().toString(36).slice(2,9)}
 // Lots débloqués à verser dans la base partagée depuis le seed : importés une seule fois par réf GreenFlex
 // (state.imported en garde la trace, un lot supprimé ensuite ne revient pas)
 const PENDING_REFS=["CA20260414","CA20260308","CA20260434","CA20260156","CA20260159","CA20260421","CA20260370","P00782"];
-const REFRESH_REFS={"p00782":"m2-reels"}; // Ness : surfaces réelles des act. 7, 10, 14, 15 au lieu des estimations
+const REFRESH_REFS={"p00782":"m2-fiche"}; // Ness : surfaces de la fiche mise à jour (act. 7, 10, 14, 15)
 const refKey=r=>String(r||"").split(" · ")[0].toLowerCase().replace(/\s+/g,"");
 function importPending(){
   const done=state.imported||(state.imported=[]), lots=seed().lots; let changed=false;
