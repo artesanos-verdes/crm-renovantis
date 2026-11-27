@@ -130,12 +130,12 @@ LOTS = [
             ["Maria Aurora Yañez Dominguez", 17855, 94], ["María Estrella Rodríguez Guerra", 31372, 139],
             ["Concepción Rodriguez Garcia", 15675, 119], ["Pablo Dieguez Ortega", 11795, 77],
             ["Maria Teresa Barreira Ferreira/Francisco Gonzalez", 17622, 126], ["Pilar Rodriguez Vidueira", 21978, 132],
-            ["Jesus Luis Barrera (m² estimé)", 12354, 68.18],  # surfaces absentes de la fiche : kWh / 181,2
+            ["Jesus Luis Barrera", 12354, 106],  # act. 7, 10, 14, 15 : surface du CRM Artesanos Verdes
             ["Genoveva Martinez Fraiz", 18214, 108],  # 55 + 53 m²
-            ["Indalecio Garcia Martinez/Pilar", 13471, 82], ["Luis Villarino Alvarez (m² estimé)", 14141, 78.04],
+            ["Indalecio Garcia Martinez/Pilar", 13471, 82], ["Luis Villarino Alvarez", 14141, 65],
             ["Leopoldo Barja Barreira", 18235, 111], ["Encarnacion Ferreira Dieguez", 13173, 86],
-            ["Ceferino Laranjo Duarte", 19129, 110], ["Maximina Blanco Dieguez/FLORINDA (m² estimé)", 16928, 93.42],
-            ["Antonio Quintairos Folgoso (m² estimé)", 24141, 133.23],
+            ["Ceferino Laranjo Duarte", 19129, 110], ["Maximina Blanco Dieguez/FLORINDA", 16928, 118],
+            ["Antonio Quintairos Folgoso", 24141, 67],
         ]),
     },
 ]
