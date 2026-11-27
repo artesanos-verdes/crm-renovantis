@@ -335,7 +335,7 @@
         </div>
       </div>
       <button type="button" class="due" id="dueBox" title="Afficher / masquer les lots à facturer">
-        <span><span class="l-label">Dû à Renovantis · lots à facturer</span><span class="due-sub" id="kpiDueSub">—</span></span>
+        <span><span class="l-label" id="kpiDueLabel">Dû à Renovantis · lots à facturer</span><span class="due-sub" id="kpiDueSub">—</span></span>
         <span class="due-amt" id="kpiDue">—</span>
       </button>
     </div>
@@ -792,13 +792,29 @@ function seed(){
         ["Francisco Javier Gañan Rincon",19455,110],
       ].map(a=>({p:a[0],kwh:a[1],m2:a[2]}))
     },
+    // Lot Ness (hors GreenFlex) : Ness a payé Renovantis à 0,125 €/kWh (fiche interne à 0,140), Renovantis a payé Icerti.
+    // kWh retenus par Ness (266 083) ; 4 surfaces absentes de la fiche estimées à kWh / 181,2
+    {id:id(), ref:"P00782 · Galicia NESS", vague:"Galicia NESS", ccaa:"Galicia", date:"2026-11", statut:"À facturer", part:"NESS",
+      encaisseRN:33101.64, encaisseNote:"I-26-09-2 (30 %) + I-26-11-1 (70 %)",
+      mode:"detail", prixKwh:0.125, pagoCEE:165.60, coutM2:10, splitAV:0.5, chargeLabel:"Pago CEE (€/dossier)",
+      actuaciones:[
+        ["Maria Aurora Yañez Dominguez",17855,94], ["María Estrella Rodríguez Guerra",31372,139],
+        ["Concepción Rodriguez Garcia",15675,119], ["Pablo Dieguez Ortega",11795,77],
+        ["Maria Teresa Barreira Ferreira/Francisco Gonzalez",17622,126], ["Pilar Rodriguez Vidueira",21978,132],
+        ["Jesus Luis Barrera (m² estimé)",12354,68.18], ["Genoveva Martinez Fraiz",18214,108],
+        ["Indalecio Garcia Martinez/Pilar",13471,82], ["Luis Villarino Alvarez (m² estimé)",14141,78.04],
+        ["Leopoldo Barja Barreira",18235,111], ["Encarnacion Ferreira Dieguez",13173,86],
+        ["Ceferino Laranjo Duarte",19129,110], ["Maximina Blanco Dieguez/FLORINDA (m² estimé)",16928,93.42],
+        ["Antonio Quintairos Folgoso (m² estimé)",24141,133.23],
+      ].map(a=>({p:a[0],kwh:a[1],m2:a[2]}))
+    },
   ]};
 }
 function id(){return "l"+Math.random().toString(36).slice(2,9)}
 
 // Lots débloqués à verser dans la base partagée depuis le seed : importés une seule fois par réf GreenFlex
 // (state.imported en garde la trace, un lot supprimé ensuite ne revient pas)
-const PENDING_REFS=["CA20260414","CA20260308","CA20260434","CA20260156","CA20260159","CA20260421","CA20260370"];
+const PENDING_REFS=["CA20260414","CA20260308","CA20260434","CA20260156","CA20260159","CA20260421","CA20260370","P00782"];
 const refKey=r=>String(r||"").split(" · ")[0].toLowerCase().replace(/\s+/g,"");
 function importPending(){
   const done=state.imported||(state.imported=[]), lots=seed().lots; let changed=false;
@@ -887,17 +903,23 @@ function compute(lot){
   const split = (marge)=>{ let pRN=marge*splitRN, pAV=marge*splitAV; if(lot.factHT!=null){ pRN=+lot.factHT; pAV=marge-pRN; } return {pAV,pRN,reel:lot.factHT!=null}; };
   if(lot.mode==="detail"){
     const prix=+lot.prixKwh;
-    let kwh=0,m2=0,ca=0; (lot.actuaciones||[]).forEach(a=>{kwh+=+a.kwh||0; m2+=+a.m2||0; ca+=(+a.kwh||0)*prix;});
-    const nb=(lot.actuaciones||[]).length;
+    // encaisseRN : HT encaissé par Renovantis auprès du client (ex. Ness) — remplace kWh × prix comme CA
+    const enc=(lot.encaisseRN!=null&&lot.encaisseRN!=="")?+lot.encaisseRN:null;
+    let kwh=0,m2=0,caKwh=0; (lot.actuaciones||[]).forEach(a=>{kwh+=+a.kwh||0; m2+=+a.m2||0; caKwh+=(+a.kwh||0)*prix;});
+    const ca=enc??caKwh, nb=(lot.actuaciones||[]).length;
     const cPago=(lot.actuaciones||[]).reduce((s,a)=>s+pagoOf(a,lot),0), cMat=(lot.actuaciones||[]).reduce((s,a)=>s+matOf(a,lot),0), charges=cPago+cMat, marge=ca-charges, sp=split(marge);
-    return {nb,kwh,m2,ca,caKnown:true,charges,chargesKnown:true,cPago,cMat,marge,partAV:sp.pAV,partRN:sp.pRN,commReel:sp.reel,taux:ca?marge/ca:0,tauxKnown:true,splitAV,splitRN};
+    // dueRN : ce qu'Artesanos doit à Renovantis ; négatif si Renovantis a encaissé (il garde sa part et le Pago CEE réglé, doit le reste)
+    const dueRN=enc!=null?-(ca-cPago-sp.pRN):sp.pRN;
+    return {nb,kwh,m2,ca,caKnown:true,charges,chargesKnown:true,cPago,cMat,marge,partAV:sp.pAV,partRN:sp.pRN,commReel:sp.reel,taux:ca?marge/ca:0,tauxKnown:true,splitAV,splitRN,
+      encaisse:enc!=null,ecartCA:enc!=null?enc-caKwh:0,dueRN};
   }
   const g=lot.agg||{}; const nb=+g.nb||0,kwh=+g.kwh||0;
   let ca,charges,marge,caKnown,chargesKnown;
   if(g.marge!=null){ marge=+g.marge||0; caKnown=(g.ca!=null); ca=caKnown?+g.ca:0; chargesKnown=(g.charges!=null); charges=chargesKnown?+g.charges:0; }
   else { ca=+g.ca||0; charges=+g.charges||0; marge=ca-charges; caKnown=true; chargesKnown=true; }
   const sp=split(marge);
-  return {nb,kwh,m2:0,ca,caKnown,charges,chargesKnown,cPago:null,cMat:null,marge,partAV:sp.pAV,partRN:sp.pRN,commReel:sp.reel,taux:(caKnown&&ca)?marge/ca:0,tauxKnown:(caKnown&&ca>0),splitAV,splitRN};
+  return {nb,kwh,m2:0,ca,caKnown,charges,chargesKnown,cPago:null,cMat:null,marge,partAV:sp.pAV,partRN:sp.pRN,commReel:sp.reel,taux:(caKnown&&ca)?marge/ca:0,tauxKnown:(caKnown&&ca>0),splitAV,splitRN,
+    encaisse:false,ecartCA:0,dueRN:sp.pRN};
 }
 function visibleLots(){
   return state.lots.filter(l=>{
@@ -912,9 +934,10 @@ function visibleLots(){
 function totals(lots){
   return lots.reduce((t,l)=>{const c=compute(l);
     t.nb+=c.nb;t.kwh+=c.kwh;t.marge+=c.marge;t.partAV+=c.partAV;t.partRN+=c.partRN;t.charges+=c.charges;
+    t.dueRN+=c.dueRN; if(c.encaisse)t.creditRN-=c.dueRN;
     if(c.caKnown){t.ca+=c.ca;t.margeCaKnown+=c.marge;}else{t.someCaUnknown=true;}
     return t;},
-    {nb:0,kwh:0,ca:0,charges:0,marge:0,margeCaKnown:0,partAV:0,partRN:0,someCaUnknown:false});
+    {nb:0,kwh:0,ca:0,charges:0,marge:0,margeCaKnown:0,partAV:0,partRN:0,dueRN:0,creditRN:0,someCaUnknown:false});
 }
 
 // ---------- format ----------
@@ -946,10 +969,13 @@ function render(){
   document.getElementById("segAV").textContent=eur0(t.partAV);
   document.getElementById("segRN").textContent=eur0(t.partRN);
   document.getElementById("splitPct").textContent=Math.round(aPct)+" / "+Math.round(100-aPct);
-  // Dû à Renovantis : commission HT de tous les lots « À facturer », quel que soit le filtre
-  const due=all.filter(l=>l.statut==="À facturer"), tDue=totals(due), iva=+state.settings.iva||0;
-  document.getElementById("kpiDue").innerHTML=eur(tDue.partRN)+"<small>HT</small>";
-  document.getElementById("kpiDueSub").textContent=due.length+" lot"+(due.length>1?"s":"")+" · "+tDue.nb+" dossiers · "+eur(tDue.partRN*(1+iva/100))+" TTC";
+  // Dû à Renovantis : commission HT de tous les lots « À facturer », moins ce que Renovantis doit sur les lots
+  // qu'il a encaissés lui-même (Ness) ; quel que soit le filtre. Solde négatif = c'est Renovantis qui doit.
+  const due=all.filter(l=>l.statut==="À facturer"), tDue=totals(due), iva=+state.settings.iva||0, net=tDue.dueRN;
+  document.getElementById("kpiDueLabel").textContent=net<0?"Dû par Renovantis · solde lots à facturer":"Dû à Renovantis · lots à facturer";
+  document.getElementById("kpiDue").innerHTML=eur(Math.abs(net))+"<small>HT</small>";
+  document.getElementById("kpiDueSub").textContent=due.length+" lot"+(due.length>1?"s":"")+" · "+tDue.nb+" dossiers · "+eur(Math.abs(net)*(1+iva/100))+" TTC"
+    +(tDue.creditRN?" · encaissé par Renovantis déduit : − "+eur(tDue.creditRN):"");
   document.getElementById("dueBox").classList.toggle("on",filter==="À facturer");
 
   renderChips(all);
@@ -1054,6 +1080,9 @@ function renderTable(lots, t){
           <td class="money" style="text-align:right;color:var(--av-d)">${eur(mb*c.splitAV)}</td>
           <td class="money" style="text-align:right;color:var(--rn-d)">${eur(mb*c.splitRN)}</td></tr>`;
       }).join("")+`</tbody></table>`;
+      if(c.encaisse) det+=`<div class="aggnote" style="text-align:left">Encaissé par Renovantis${l.encaisseNote?", factures "+esc(l.encaisseNote):""} : <b>${eur(c.ca)}</b> HT${
+        Math.abs(c.ecartCA)>=0.005?` · écart ${eur(c.ecartCA)} vs ${num(c.kwh)} kWh × ${String(l.prixKwh).replace(".",",")} €`:""} · Pago CEE réglé par Renovantis ${eur(c.cPago)} · part Renovantis ${eur(c.partRN)}
+        → <b>Renovantis doit à Artesanos Verdes ${eur(-c.dueRN)} HT</b> (matériaux ${eur(c.cMat)} + part Artesanos ${eur(c.partAV)}), déduit du « Dû à Renovantis ».</div>`;
     } else {
       det=`<div class="aggnote">Lot intégré en totaux agrégés (détail par actuación non saisi).${
         c.caKnown
@@ -1169,7 +1198,9 @@ function readForm(){
     ca:+document.getElementById("a_ca").value||0, charges:+document.getElementById("a_charges").value||0}};
 }
 function recalc(){
-  const partial=readForm(); const c=compute(partial);
+  const partial=readForm(), prev=editingId&&state.lots.find(x=>x.id===editingId);
+  if(prev&&partial.mode==="detail"&&prev.encaisseRN!=null) partial.encaisseRN=prev.encaisseRN;
+  const c=compute(partial);
   let extra="";
   if(partial.mode==="detail"){
     extra=`<div class="calc-row"><span>Pago CEE (${c.nb} dossiers${partial.actuaciones.some(a=>a.pago!=null)?", tarifs par perito":" × "+eur(+document.getElementById("f_pago").value||0)})</span><span class="v">− ${eur(c.cPago||0)}</span></div>
@@ -1178,13 +1209,13 @@ function recalc(){
     extra=`<div class="calc-row"><span>Charges saisies</span><span class="v">− ${eur(c.charges)}</span></div>`;
   }
   document.getElementById("calcBox").innerHTML=
-    `<div class="calc-row"><span>Chiffre d'affaires CAE${partial.mode==="detail"?" ("+c.nb+" actuaciones × prix)":""}</span><span class="v">${eur(c.ca)}</span></div>
+    `<div class="calc-row"><span>Chiffre d'affaires CAE${c.encaisse?" (encaissé par Renovantis)":partial.mode==="detail"?" ("+c.nb+" actuaciones × prix)":""}</span><span class="v">${eur(c.ca)}</span></div>
      ${extra}
      <div class="calc-row tot"><span>Marge brute${c.ca?" · "+pct(c.taux):""}</span><span class="v">${eur(c.marge)}</span></div>
      <div class="calc-split">
        <div class="cs av"><div class="k">Artesanos Verdes (${Math.round(c.splitAV*100)}%)</div><div class="v">${eur(c.partAV)}</div></div>
        <div class="cs rn"><div class="k">Renovantis (${Math.round(c.splitRN*100)}%)</div><div class="v">${eur(c.partRN)}</div></div>
-     </div>`;
+     </div>${c.encaisse?`<div class="calc-row tot"><span>Renovantis doit à Artesanos (matériaux + part Artesanos)</span><span class="v">${eur(-c.dueRN)}</span></div>`:""}`;
 }
 
 function openModal(lid){
@@ -1239,6 +1270,9 @@ document.getElementById("saveBtn").addEventListener("click",()=>{
   const data=readForm();
   const lot=Object.assign({}, base, data);
   if(data.mode==="detail" && !lot.actuaciones.length){toast("Ajoute au moins une actuación, ou passe en mode Agrégé");return;}
+  // champs hors formulaire à conserver (lot encaissé par Renovantis)
+  const prev=editingId&&state.lots.find(x=>x.id===editingId);
+  if(prev&&data.mode==="detail") ["ccaa","encaisseRN","encaisseNote"].forEach(k=>{ if(prev[k]!=null) lot[k]=prev[k]; });
   if(editingId){
     const i=state.lots.findIndex(x=>x.id===editingId);
     lot.id=editingId; state.lots[i]=lot; toast("Lot mis à jour");
@@ -1323,6 +1357,7 @@ const DOC_STYLE=`
 .docroot table.inv th.l{text-align:left}
 .docroot table.inv td{padding:11px 10px;border-bottom:1px solid #EEE;text-align:right;font-size:11px;vertical-align:top;font-family:"IBM Plex Mono",monospace}
 .docroot table.inv td.l{text-align:left;font-family:"Inter",sans-serif}
+.docroot table.inv td:not(.desig){white-space:nowrap}
 .docroot table.inv td.desig b{color:#14213A;font-size:12px}
 .docroot table.inv td.desig .lots{color:#555;font-size:10.5px;line-height:1.75;display:block;margin-top:7px}
 .docroot .invtot{display:flex;justify-content:flex-end;margin:4px 0 14px}
@@ -1354,13 +1389,26 @@ const L={
    inv_ref:"Référence",inv_desig:"Désignation",inv_qty:"Quantité",inv_pu:"PU Vente",inv_tva:"TVA",inv_ht:"Montant HT",
    desig_main:"Commission apporteur d'affaires client Iso CAE",
    lot_line:(i,ref,nb)=>`LOT ${i}\u00A0\u00A0${ref} — ${nb} dossiers`,
-   total_doss:n=>`Totale ${n} dossiers dépôt GreenFlex`,
+   total_doss:(n,gf=true)=>`Total ${n} dossiers${gf?" dépôt GreenFlex":""}`,
    tot_ht:"Total HT",tot_tva:r=>`TVA (${r} %)`,tot_ttc:"Total TTC",
    bank:"Coordonnées bancaires",
    appel_note:r=>`Document préparatoire établi par le client comme base de la facture de commission à émettre par ${r}. Règlement par virement dès réception de la facture.`,
    to_lbl:"À",subj_lbl:"Objet",
    email_subject:s=>`Appel à facture — commission ${s}`,
-   email_body:o=>`Bonjour,\n\nVoici l'appel à facture pour ${o.scope} (dossiers déjà encaissés de notre côté).\n\nCommission apporteur d'affaires : ${o.ht} HT\nTVA / IVA (${o.iva} %) : ${o.tva}\nTotal à facturer : ${o.ttc} TTC\n\nMerci d'émettre ta facture de commission sur cette base. Règlement par virement dès réception.\n\nBien cordialement,\n${o.from}`
+   email_body:o=>`Bonjour,\n\nVoici l'appel à facture pour ${o.scope} (dossiers déjà encaissés de notre côté).\n\nCommission apporteur d'affaires : ${o.ht} HT\nTVA / IVA (${o.iva} %) : ${o.tva}\nTotal à facturer : ${o.ttc} TTC\n\nMerci d'émettre ta facture de commission sur cette base. Règlement par virement dès réception.\n\nBien cordialement,\n${o.from}`,
+   // lots encaissés par Renovantis (ex. Ness) : déduction, ou décompte inversé si le solde est en faveur d'Artesanos
+   enc_line:v=>`encaissé par Renovantis, à déduire : ${v}`,
+   comp_line:(g,c)=>`Commissions ${g} − lots encaissés par Renovantis ${c}`,
+   ecart_lbl:"Écart encaissé / kWh × prix",
+   enc_sum:o=>`Encaissé par Renovantis${o.note?", factures "+o.note:""} : <b>${o.enc}</b> HT · Pago CEE réglé par Renovantis : ${o.pago} · part Renovantis (50 %) : ${o.rn}<br><b>Dû par Renovantis à Artesanos Verdes : ${o.due} HT</b> (matériaux ${o.mat} + part Artesanos ${o.av})`,
+   th_solde:"Solde dû",
+   rev_title:"DÉCOMPTE",
+   rev_sub:"Montant dû par Renovantis S.L à Artesanos Verdes",
+   rev_desig:"Reversement lots CAE encaissés par Renovantis (matériaux + 50 % de la marge)",
+   rev_pay:r=>`Règlement par virement à ${r}, ou par déduction des commissions dues à Renovantis`,
+   rev_note:"Renovantis a encaissé la contrepartie de ces lots auprès du client et réglé le Pago CEE (Icerti). Le solde revient à Artesanos Verdes : coût des matériaux + 50 % de la marge.",
+   rev_subject:s=>`Décompte en faveur d'Artesanos Verdes — ${s}`,
+   rev_body:o=>`Bonjour,\n\nVous avez encaissé ${o.scope} directement auprès du client et réglé le Pago CEE (Icerti). Voici le décompte de ce qui revient à Artesanos Verdes (matériaux + 50 % de la marge) :\n\nMontant HT : ${o.ht}\nTVA / IVA (${o.iva} %) : ${o.tva}\nTotal : ${o.ttc} TTC\n\nMerci de nous le régler par virement, ou nous le déduirons des commissions qui vous sont dues.\n\nBien cordialement,\n${o.from}`
  },
  es:{
    from:"Emisor",to:"Cliente",date:"Fecha",lot:"Lote",fiche:"Ficha",num:"Nº factura",
@@ -1372,13 +1420,25 @@ const L={
    inv_ref:"Referencia",inv_desig:"Designación",inv_qty:"Cantidad",inv_pu:"PU Venta",inv_tva:"IVA",inv_ht:"Importe HT",
    desig_main:"Comisión de intermediación comercial cliente Iso CAE",
    lot_line:(i,ref,nb)=>`LOTE ${i}\u00A0\u00A0${ref} — ${nb} expedientes`,
-   total_doss:n=>`Total ${n} expedientes depósito GreenFlex`,
+   total_doss:(n,gf=true)=>`Total ${n} expedientes${gf?" depósito GreenFlex":""}`,
    tot_ht:"Total HT",tot_tva:r=>`IVA (${r} %)`,tot_ttc:"Total TTC",
    bank:"Datos bancarios",
    appel_note:r=>`Documento preparatorio emitido por el cliente como base de la factura de comisión a emitir por ${r}. Pago por transferencia tras recepción de la factura.`,
    to_lbl:"Para",subj_lbl:"Asunto",
    email_subject:s=>`Petición de factura — comisión ${s}`,
-   email_body:o=>`Estimados,\n\nOs enviamos la petición de factura para ${o.scope} (expedientes ya cobrados por nuestra parte).\n\nComisión de intermediación: ${o.ht} HT\nIVA (${o.iva} %): ${o.tva}\nTotal a facturar: ${o.ttc} TTC\n\nOs rogamos emitir vuestra factura de comisión sobre esta base. Pago por transferencia tras su recepción.\n\nUn cordial saludo,\n${o.from}`
+   email_body:o=>`Estimados,\n\nOs enviamos la petición de factura para ${o.scope} (expedientes ya cobrados por nuestra parte).\n\nComisión de intermediación: ${o.ht} HT\nIVA (${o.iva} %): ${o.tva}\nTotal a facturar: ${o.ttc} TTC\n\nOs rogamos emitir vuestra factura de comisión sobre esta base. Pago por transferencia tras su recepción.\n\nUn cordial saludo,\n${o.from}`,
+   enc_line:v=>`cobrado por Renovantis, a descontar: ${v}`,
+   comp_line:(g,c)=>`Comisiones ${g} − lotes cobrados por Renovantis ${c}`,
+   ecart_lbl:"Diferencia cobrado / kWh × precio",
+   enc_sum:o=>`Cobrado por Renovantis${o.note?", facturas "+o.note:""}: <b>${o.enc}</b> HT · Pago CEE pagado por Renovantis: ${o.pago} · parte Renovantis (50 %): ${o.rn}<br><b>Adeudado por Renovantis a Artesanos Verdes: ${o.due} HT</b> (materiales ${o.mat} + parte Artesanos ${o.av})`,
+   th_solde:"Saldo",
+   rev_title:"LIQUIDACIÓN",
+   rev_sub:"Importe adeudado por Renovantis S.L a Artesanos Verdes",
+   rev_desig:"Reintegro lotes CAE cobrados por Renovantis (materiales + 50 % del margen)",
+   rev_pay:r=>`Pago por transferencia a ${r}, o descuento de las comisiones debidas a Renovantis`,
+   rev_note:"Renovantis ha cobrado la contraprestación de estos lotes al cliente y pagado el Pago CEE (Icerti). El saldo corresponde a Artesanos Verdes: coste de materiales + 50 % del margen.",
+   rev_subject:s=>`Liquidación a favor de Artesanos Verdes — ${s}`,
+   rev_body:o=>`Estimados,\n\nHabéis cobrado ${o.scope} directamente al cliente y pagado el Pago CEE (Icerti). Os enviamos la liquidación de lo que corresponde a Artesanos Verdes (materiales + 50 % del margen):\n\nImporte HT: ${o.ht}\nIVA (${o.iva} %): ${o.tva}\nTotal: ${o.ttc} TTC\n\nOs rogamos el pago por transferencia, o lo descontaremos de las comisiones que os corresponden.\n\nUn cordial saludo,\n${o.from}`
  }
 };
 
@@ -1398,18 +1458,21 @@ function docHeader(issuer,client,lang,title,meta){
 
 function docAppel(lang){
   const t=L[lang], lots=appelSelectedLots(), iva=+state.settings.iva||0;
-  const ht=appelCommissionHT(), tva=ht*iva/100, ttc=ht+tva;
-  const lotLines=lots.map((l,i)=>t.lot_line(i+1,l.ref,compute(l).nb)).join("<br>");
-  const totDoss=lots.reduce((s,l)=>s+compute(l).nb,0);
+  // Solde négatif (lots encaissés par Renovantis) : décompte inversé, émis par Artesanos Verdes
+  const net=appelCommissionHT(), rev=net<0, ht=Math.abs(net), tva=ht*iva/100, ttc=ht+tva;
+  const cs=lots.map(compute), tt=totals(lots);
+  const lotLines=lots.map((l,i)=>t.lot_line(i+1,l.ref,cs[i].nb)+(cs[i].encaisse&&!rev?" — "+t.enc_line(eurL(-cs[i].dueRN,lang)):"")).join("<br>");
+  const compLine=(tt.creditRN&&!rev&&appelAmount==null)?"<br>"+t.comp_line(eurL(tt.dueRN+tt.creditRN,lang),eurL(tt.creditRN,lang)):"";
+  const totDoss=tt.nb;
   const numHTML=appelNum?`${t.num}: <b>${esc(appelNum)}</b><br>`:"";
   const r=state.settings.renovantis;
   return `<div class="docroot">
-    ${docHeader(pR(),pA(),lang,t.appel_title,`${numHTML}${esc(t.appel_sub)}`)}
+    ${rev?docHeader(pA(),pR(),lang,t.rev_title,`${numHTML}${esc(t.rev_sub)}`):docHeader(pR(),pA(),lang,t.appel_title,`${numHTML}${esc(t.appel_sub)}`)}
     <table class="inv">
       <thead><tr><th class="l">${t.inv_ref}</th><th class="l">${t.inv_desig}</th><th>${t.inv_qty}</th><th>${t.inv_pu}</th><th>${t.inv_tva}</th><th>${t.inv_ht}</th></tr></thead>
       <tbody><tr>
         <td></td>
-        <td class="l desig"><b>${t.desig_main}</b><span class="lots">${lotLines}<br>${t.total_doss(totDoss)}</span></td>
+        <td class="l desig"><b>${rev?t.rev_desig:t.desig_main}</b><span class="lots">${lotLines}<br>${t.total_doss(totDoss,!cs.some(c=>c.encaisse))}${compLine}</span></td>
         <td>1,00</td><td>${eurL(ht,lang)}</td><td>${iva.toLocaleString(lang==="es"?"es-ES":"fr-FR")} %</td><td>${eurL(ht,lang)}</td>
       </tr></tbody>
     </table>
@@ -1418,8 +1481,9 @@ function docAppel(lang){
       <tr><td class="k">${t.tot_tva(iva)}</td><td class="v">${eurL(tva,lang)}</td></tr>
       <tr class="ttc"><td class="k">${t.tot_ttc}</td><td class="v">${eurL(ttc,lang)}</td></tr>
     </table></div>
-    <div class="bankbox"><b>${t.bank}</b> — REVOLUT · IBAN <span class="mono">${esc(r.iban)}</span> · BIC <span class="mono">${esc(r.bic)}</span></div>
-    <div class="note-sm">${t.appel_note(esc(r.name))}</div>
+    ${rev?`<div class="bankbox">${t.rev_pay(esc(state.settings.artesanos.name))}</div>
+    <div class="note-sm">${t.rev_note}</div>`:`<div class="bankbox"><b>${t.bank}</b> — REVOLUT · IBAN <span class="mono">${esc(r.iban)}</span> · BIC <span class="mono">${esc(r.bic)}</span></div>
+    <div class="note-sm">${t.appel_note(esc(r.name))}</div>`}
   </div>`;
 }
 
@@ -1432,15 +1496,17 @@ function docDetail(lang){
     const lot=single, c=compute(lot);
     const rows=lot.actuaciones.map((a,i)=>{const ca=(+a.kwh)*(+lot.prixKwh),cm=matOf(a,lot),mb=ca-pagoOf(a,lot)-cm;
       return `<tr><td class="l">${i+1}</td><td class="l">${esc(a.p)}</td><td>${numL(a.kwh,lang)}</td><td>${eurL(ca,lang)}</td><td>${eurL(pagoOf(a,lot),lang)}${a.perito?" ("+esc(a.perito)+")":""}</td><td>${m2L(+a.m2,lang)}</td><td>${eurL(cm,lang)}</td><td>${eurL(mb,lang)}</td><td>${eurL(mb*c.splitRN,lang)}</td></tr>`;}).join("");
+    const ecart=Math.abs(c.ecartCA)>=0.005?`<tr><td class="l" colspan="3">${t.ecart_lbl}</td><td>${eurL(c.ecartCA,lang)}</td><td></td><td></td><td></td><td>${eurL(c.ecartCA,lang)}</td><td>${eurL(c.ecartCA*c.splitRN,lang)}</td></tr>`:"";
     body=`<table class="dt"><thead><tr><th class="l">#</th><th class="l">${t.th_prop}</th><th>${t.th_kwh}</th><th>${t.th_cae}</th><th>${t.th_pago}</th><th>${t.th_m2}</th><th>${t.th_mat}</th><th>${t.th_marge}</th><th>${t.th_rn}</th></tr></thead>
-      <tbody>${rows}</tbody>
-      <tfoot><tr><td class="l" colspan="2">${t.total}</td><td>${numL(c.kwh,lang)}</td><td>${eurL(c.ca,lang)}</td><td>${eurL(c.cPago,lang)}</td><td>${m2L(c.m2,lang)}</td><td>${eurL(c.cMat,lang)}</td><td>${eurL(c.marge,lang)}</td><td>${eurL(c.partRN,lang)}</td></tr></tfoot></table>`;
+      <tbody>${rows}${ecart}</tbody>
+      <tfoot><tr><td class="l" colspan="2">${t.total}</td><td>${numL(c.kwh,lang)}</td><td>${eurL(c.ca,lang)}</td><td>${eurL(c.cPago,lang)}</td><td>${m2L(c.m2,lang)}</td><td>${eurL(c.cMat,lang)}</td><td>${eurL(c.marge,lang)}</td><td>${eurL(c.partRN,lang)}</td></tr></tfoot></table>`
+      +(c.encaisse?`<div class="intro" style="margin-top:14px">${t.enc_sum({note:esc(lot.encaisseNote||""),enc:eurL(c.ca,lang),pago:eurL(c.cPago,lang),rn:eurL(c.partRN,lang),due:eurL(-c.dueRN,lang),mat:eurL(c.cMat,lang),av:eurL(c.partAV,lang)})}</div>`:"");
   }else{
-    const rows=lots.map(l=>{const c=compute(l);return `<tr><td class="l">${esc(l.ref)}</td><td>${c.nb}</td><td>${eurL(c.marge,lang)}</td><td>${eurL(c.partRN,lang)}</td></tr>`;}).join("");
-    const tt=totals(lots);
-    body=`<table class="dt"><thead><tr><th class="l">${t.th_lot}</th><th>${t.th_doss}</th><th>${t.th_marge}</th><th>${t.th_rn}</th></tr></thead>
+    const tt=totals(lots), solde=tt.creditRN>0;
+    const rows=lots.map(l=>{const c=compute(l);return `<tr><td class="l">${esc(l.ref)}</td><td>${c.nb}</td><td>${eurL(c.marge,lang)}</td><td>${eurL(c.partRN,lang)}</td>${solde?`<td>${eurL(c.dueRN,lang)}</td>`:""}</tr>`;}).join("");
+    body=`<table class="dt"><thead><tr><th class="l">${t.th_lot}</th><th>${t.th_doss}</th><th>${t.th_marge}</th><th>${t.th_rn}</th>${solde?`<th>${t.th_solde}</th>`:""}</tr></thead>
       <tbody>${rows}</tbody>
-      <tfoot><tr><td class="l">${t.total}</td><td>${tt.nb}</td><td>${eurL(tt.marge,lang)}</td><td>${eurL(tt.partRN,lang)}</td></tr></tfoot></table>`;
+      <tfoot><tr><td class="l">${t.total}</td><td>${tt.nb}</td><td>${eurL(tt.marge,lang)}</td><td>${eurL(tt.partRN,lang)}</td>${solde?`<td>${eurL(tt.dueRN,lang)}</td>`:""}</tr></tfoot></table>`;
   }
   return `<div class="docroot">${docHeader(pA(),pR(),lang,t.actu_title,`${lots.length===1?t.lot+": <b>"+esc(lots[0].ref)+"</b><br>":""}${t.fiche}: RES020`)}
     <div class="intro">${t.actu_intro(scope)}</div>${body}
@@ -1449,13 +1515,14 @@ function docDetail(lang){
 
 function emailDoc(lang){
   const t=L[lang], lots=appelSelectedLots(), iva=+state.settings.iva||0;
-  const ht=appelCommissionHT(), tva=ht*iva/100, ttc=ht+tva;
+  const net=appelCommissionHT(), rev=net<0, ht=Math.abs(net), tva=ht*iva/100, ttc=ht+tva;
   const tags=lots.map(l=>l.ref.split(" · ").pop()).join(", ");
   const scopeFr = lots.length===1 ? ("le lot "+lots[0].ref) : (lots.length+" lots ("+tags+")");
   const scopeEs = lots.length===1 ? ("el lote "+lots[0].ref) : (lots.length+" lotes ("+tags+")");
+  const o={scope:(lang==="es"?scopeEs:scopeFr),ht:eurL(ht,lang),tva:eurL(tva,lang),ttc:eurL(ttc,lang),iva:iva,from:state.settings.artesanos.name};
+  const s=lots.length===1?lots[0].ref:lots.length+" lots";
   return {to:state.settings.renovantis.email||state.settings.renovantis.name,
-    subject:t.email_subject(lots.length===1?lots[0].ref:lots.length+" lots"),
-    body:t.email_body({scope:(lang==="es"?scopeEs:scopeFr),ht:eurL(ht,lang),tva:eurL(tva,lang),ttc:eurL(ttc,lang),iva:iva,from:state.settings.artesanos.name})};
+    subject:rev?t.rev_subject(s):t.email_subject(s), body:rev?t.rev_body(o):t.email_body(o)};
 }
 function genDoc(tab,lang){return tab==="appel"?docAppel(lang):docDetail(lang);}
 
@@ -1491,7 +1558,7 @@ let docLot=null, docLang="fr", docTab="appel";
 let appelSel=new Set(), appelAmount=null, appelNum="";
 function paidLots(){return state.lots.filter(l=>l.statut==="Payé"||l.statut==="À facturer");}
 function appelSelectedLots(){return state.lots.filter(l=>appelSel.has(l.id));}
-function appelCommissionHT(){ if(appelAmount!=null) return appelAmount; return appelSelectedLots().reduce((s,l)=>s+compute(l).partRN,0); }
+function appelCommissionHT(){ if(appelAmount!=null) return appelAmount; return appelSelectedLots().reduce((s,l)=>s+compute(l).dueRN,0); }
 function openDocs(lid){
   docLot=state.lots.find(x=>x.id===lid); if(!docLot)return;
   docTab="appel"; appelAmount=null; appelNum="";
@@ -1512,7 +1579,7 @@ function renderDocControls(){
       <label class="dc-f">N° facture <input id="dcNum" value="${esc(appelNum)}" placeholder="(optionnel)"></label>
       <label class="dc-f">Commission HT <input id="dcAmount" type="number" step="0.01" value="${appelCommissionHT().toFixed(2)}"> €</label>
       <button class="dc-reset" id="dcReset"${auto?" disabled":""}>recalculer</button>
-      <span class="dc-auto">${auto?"= somme des parts Renovantis":"montant saisi manuellement"}</span>
+      <span class="dc-auto">${auto?(appelSelectedLots().some(l=>compute(l).encaisse)?"= parts Renovantis − lots encaissés par Renovantis (négatif = dû par Renovantis)":"= somme des parts Renovantis"):"montant saisi manuellement"}</span>
     </div>`;
 }
 function renderDocPreview(){

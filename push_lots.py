@@ -119,6 +119,25 @@ LOTS = [
             ["Francisco Javier Gañan Rincon", 19455, 110],
         ]),
     },
+    {
+        # Lot Ness (hors GreenFlex) : Ness a payé Renovantis à 0,125 €/kWh, Renovantis a payé Icerti ;
+        # encaisseRN = HT encaissé (I-26-09-2 + I-26-11-1) → Renovantis doit à Artesanos matériaux + 50 % de la marge
+        "ref": "P00782 · Galicia NESS", "vague": "Galicia NESS", "ccaa": "Galicia", "date": "2026-11",
+        "statut": "À facturer", "part": "NESS", "mode": "detail",
+        "encaisseRN": 33101.64, "encaisseNote": "I-26-09-2 (30 %) + I-26-11-1 (70 %)",
+        "prixKwh": 0.125, "pagoCEE": 165.60, "coutM2": 10, "splitAV": 0.5, "chargeLabel": "Pago CEE (€/dossier)",
+        "actuaciones": A([
+            ["Maria Aurora Yañez Dominguez", 17855, 94], ["María Estrella Rodríguez Guerra", 31372, 139],
+            ["Concepción Rodriguez Garcia", 15675, 119], ["Pablo Dieguez Ortega", 11795, 77],
+            ["Maria Teresa Barreira Ferreira/Francisco Gonzalez", 17622, 126], ["Pilar Rodriguez Vidueira", 21978, 132],
+            ["Jesus Luis Barrera (m² estimé)", 12354, 68.18],  # surfaces absentes de la fiche : kWh / 181,2
+            ["Genoveva Martinez Fraiz", 18214, 108],  # 55 + 53 m²
+            ["Indalecio Garcia Martinez/Pilar", 13471, 82], ["Luis Villarino Alvarez (m² estimé)", 14141, 78.04],
+            ["Leopoldo Barja Barreira", 18235, 111], ["Encarnacion Ferreira Dieguez", 13173, 86],
+            ["Ceferino Laranjo Duarte", 19129, 110], ["Maximina Blanco Dieguez/FLORINDA (m² estimé)", 16928, 93.42],
+            ["Antonio Quintairos Folgoso (m² estimé)", 24141, 133.23],
+        ]),
+    },
 ]
 
 DOC = f"https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default)/documents/crm/state"
