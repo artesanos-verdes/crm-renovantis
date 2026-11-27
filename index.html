@@ -815,6 +815,7 @@ function id(){return "l"+Math.random().toString(36).slice(2,9)}
 // Lots débloqués à verser dans la base partagée depuis le seed : importés une seule fois par réf GreenFlex
 // (state.imported en garde la trace, un lot supprimé ensuite ne revient pas)
 const PENDING_REFS=["CA20260414","CA20260308","CA20260434","CA20260156","CA20260159","CA20260421","CA20260370","P00782"];
+const REFRESH_REFS={"p00782":"m2-reels"}; // Ness : surfaces réelles des act. 7, 10, 14, 15 au lieu des estimations
 const refKey=r=>String(r||"").split(" · ")[0].toLowerCase().replace(/\s+/g,"");
 function importPending(){
   const done=state.imported||(state.imported=[]), lots=seed().lots; let changed=false;
@@ -822,6 +823,12 @@ function importPending(){
     done.push(k); changed=true;
     const lot=lots.find(l=>refKey(l.ref)===k);
     if(lot && !state.lots.some(l=>refKey(l.ref)===k)) state.lots.push(lot);
+  });
+  // Lots déjà importés dont le seed a été corrigé ensuite : actuaciones reprises du seed, une seule fois par version
+  Object.entries(REFRESH_REFS).forEach(([k,v])=>{
+    const tag=k+"@"+v; if(done.includes(tag)) return; done.push(tag); changed=true;
+    const cur=state.lots.find(l=>refKey(l.ref)===k), fresh=lots.find(l=>refKey(l.ref)===k);
+    if(cur && fresh) cur.actuaciones=fresh.actuaciones;
   });
   return changed;
 }
