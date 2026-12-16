@@ -603,7 +603,7 @@ const matOf=(a,lot)=>(a.mat!=null&&a.mat!=="")?+a.mat:(+a.m2||0)*(lot.coutM2 ?? 
 const peritoTag=a=>a.perito?` <span style="color:var(--faint);font-size:.85em">· ${esc(a.perito)}</span>`:"";
 const SETTINGS_DEFAULT = {
   renovantis:{name:"RENOVANTIS S.L", rcs:"B21729827", capital:"3 000 €", address:"C Lepant 270\n08013 Barcelona, España", email:"m.gabay@renovantis.es", iban:"ES21 1583 0001 1493 5329 8227", bic:"REVOESM2"},
-  artesanos:{name:"LOS ARTESANOS VERDES SL", siret:"B75651240", address:"Calle Castell d'Olimbroi, núm 30\n03700 Denia, España", email:"jonathan@artesanosverdes.com", iban:"", bic:""},
+  artesanos:{name:"LOS ARTESANOS VERDES SL", siret:"B75651240", address:"Calle Castell d'Olimbroi, núm 30\n03700 Denia, España", email:"jonathan@artesanosverdes.com", iban:"ES31 0081 0615 7800 0303 9813", bic:"BSABESBB"},
   iva:21
 };
 
@@ -860,6 +860,7 @@ function migrate(s){
   }else{
     s.settings.renovantis=Object.assign({},SETTINGS_DEFAULT.renovantis,s.settings.renovantis);
     s.settings.artesanos=Object.assign({},SETTINGS_DEFAULT.artesanos,s.settings.artesanos);
+    if(!s.settings.artesanos.iban){s.settings.artesanos.iban=SETTINGS_DEFAULT.artesanos.iban; if(!s.settings.artesanos.bic) s.settings.artesanos.bic=SETTINGS_DEFAULT.artesanos.bic;}
     if(s.settings.iva==null)s.settings.iva=SETTINGS_DEFAULT.iva;
   }
   return s;
