@@ -1384,7 +1384,7 @@ const DOC_STYLE=`
 `;
 document.head.insertAdjacentHTML("beforeend",'<style id="docStyle">'+DOC_STYLE+"</style>");
 
-function eurL(v,lang){return new Intl.NumberFormat(lang==="es"?"es-ES":"fr-FR",{style:"currency",currency:"EUR",maximumFractionDigits:2}).format(v||0);}
+function eurL(v,lang){return new Intl.NumberFormat(lang==="es"?"es-ES":"fr-FR",{style:"currency",currency:"EUR",maximumFractionDigits:2,useGrouping:lang==="es"?"always":true}).format(v||0);}
 function numL(v,lang){return new Intl.NumberFormat(lang==="es"?"es-ES":"fr-FR").format(Math.round(v||0));}
 function m2L(v,lang){return (v||0).toLocaleString(lang==="es"?"es-ES":"fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2});}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
@@ -1416,7 +1416,7 @@ const L={
    th_solde:"Solde dû",
    rev_title:"DÉCOMPTE",
    rev_sub:"Montant dû par Renovantis S.L à Artesanos Verdes",
-   rev_desig:"Reversement lots CAE encaissés par Renovantis (matériaux + 50 % de la marge)",
+   rev_desig:"Reversement lots CAE encaissés par Renovantis (matériaux + 50 % de la marge)",
    rev_pay:r=>`Règlement par virement à ${r}, ou par déduction des commissions dues à Renovantis`,
    rev_note:"Renovantis a encaissé la contrepartie de ces lots auprès du client et réglé le Pago CEE (Icerti). Le solde revient à Artesanos Verdes : coût des matériaux + 50 % de la marge.",
    rev_subject:s=>`Décompte en faveur d'Artesanos Verdes — ${s}`,
@@ -1424,7 +1424,7 @@ const L={
    // même solde, émis comme facture d'Artesanos Verdes dès qu'un N° est saisi
    fact_title:"FACTURE",
    fact_sub:"Part Artesanos Verdes · lots CAE encaissés par Renovantis",
-   fact_desig:"Part Artesanos Verdes sur lots CAE encaissés par Renovantis (matériaux + 50 % de la marge)",
+   fact_desig:"Part Artesanos Verdes sur lots CAE encaissés par Renovantis (matériaux + 50 % de la marge)",
    fact_note:"Renovantis a encaissé la contrepartie de ces lots auprès du client et réglé le Pago CEE (Icerti) ; la présente facture porte sur la part revenant à Artesanos Verdes. Règlement par virement à réception, ou par compensation avec les commissions dues à Renovantis.",
    fact_subject:(n,s)=>`Facture ${n} — Artesanos Verdes — ${s}`,
    fact_body:o=>`Bonjour,\n\nVeuillez trouver ci-jointe notre facture ${o.num} pour ${o.scope} : part Artesanos Verdes (matériaux + 50 % de la marge), le client vous ayant réglé directement.\n\nMontant HT : ${o.ht}\nTVA / IVA (${o.iva} %) : ${o.tva}\nTotal : ${o.ttc} TTC\n\nRèglement par virement${o.iban?" (IBAN "+o.iban+")":""} à réception, ou par compensation avec les commissions qui vous sont dues.\n\nBien cordialement,\n${o.from}`
@@ -1436,11 +1436,11 @@ const L={
    th_lot:"Lote",th_doss:"Exped.",th_prop:"Propietario",th_kwh:"kWh",th_cae:"Contraprest.",th_pago:"Pago CEE",th_m2:"m²",th_mat:"Coste mat.",th_marge:"Margen",th_rn:"Comisión (50%)",total:"TOTAL",
    appel_title:"PETICIÓN DE FACTURA",
    appel_sub:"Base de la factura de comisión a emitir por Renovantis S.L",
-   inv_ref:"Referencia",inv_desig:"Designación",inv_qty:"Cantidad",inv_pu:"PU Venta",inv_tva:"IVA",inv_ht:"Importe HT",
+   inv_ref:"Referencia",inv_desig:"Designación",inv_qty:"Cantidad",inv_pu:"PU Venta",inv_tva:"IVA",inv_ht:"Importe",
    desig_main:"Comisión de intermediación comercial cliente Iso CAE",
    lot_line:(i,ref,nb)=>`LOTE ${i}\u00A0\u00A0${ref} — ${nb} expedientes`,
    total_doss:(n,gf=true)=>`Total ${n} expedientes${gf?" depósito GreenFlex":""}`,
-   tot_ht:"Total HT",tot_tva:r=>`IVA (${r} %)`,tot_ttc:"Total TTC",
+   tot_ht:"Base imponible",tot_tva:r=>`IVA (${r} %)`,tot_ttc:"Total factura",
    bank:"Datos bancarios",
    appel_note:r=>`Documento preparatorio emitido por el cliente como base de la factura de comisión a emitir por ${r}. Pago por transferencia tras recepción de la factura.`,
    to_lbl:"Para",subj_lbl:"Asunto",
@@ -1453,17 +1453,17 @@ const L={
    th_solde:"Saldo",
    rev_title:"LIQUIDACIÓN",
    rev_sub:"Importe adeudado por Renovantis S.L a Artesanos Verdes",
-   rev_desig:"Reintegro lotes CAE cobrados por Renovantis (materiales + 50 % del margen)",
+   rev_desig:"Reintegro lotes CAE cobrados por Renovantis (materiales + 50 % del margen)",
    rev_pay:r=>`Pago por transferencia a ${r}, o descuento de las comisiones debidas a Renovantis`,
    rev_note:"Renovantis ha cobrado la contraprestación de estos lotes al cliente y pagado el Pago CEE (Icerti). El saldo corresponde a Artesanos Verdes: coste de materiales + 50 % del margen.",
    rev_subject:s=>`Liquidación a favor de Artesanos Verdes — ${s}`,
    rev_body:o=>`Estimados,\n\nHabéis cobrado ${o.scope} directamente al cliente y pagado el Pago CEE (Icerti). Os enviamos la liquidación de lo que corresponde a Artesanos Verdes (materiales + 50 % del margen):\n\nImporte HT: ${o.ht}\nIVA (${o.iva} %): ${o.tva}\nTotal: ${o.ttc} TTC\n\nOs rogamos el pago por transferencia, o lo descontaremos de las comisiones que os corresponden.\n\nUn cordial saludo,\n${o.from}`,
    fact_title:"FACTURA",
    fact_sub:"Parte Artesanos Verdes · lotes CAE cobrados por Renovantis",
-   fact_desig:"Parte Artesanos Verdes de lotes CAE cobrados por Renovantis (materiales + 50 % del margen)",
+   fact_desig:"Parte Artesanos Verdes de lotes CAE cobrados por Renovantis (materiales + 50 % del margen)",
    fact_note:"Renovantis ha cobrado la contraprestación de estos lotes al cliente y pagado el Pago CEE (Icerti); la presente factura corresponde a la parte de Artesanos Verdes. Pago por transferencia a la recepción, o por compensación con las comisiones debidas a Renovantis.",
    fact_subject:(n,s)=>`Factura ${n} — Artesanos Verdes — ${s}`,
-   fact_body:o=>`Estimados,\n\nOs adjuntamos nuestra factura ${o.num} correspondiente a ${o.scope}: parte de Artesanos Verdes (materiales + 50 % del margen), cobrada directamente por vosotros al cliente.\n\nImporte HT: ${o.ht}\nIVA (${o.iva} %): ${o.tva}\nTotal: ${o.ttc} TTC\n\nPago por transferencia${o.iban?" (IBAN "+o.iban+")":""} a la recepción, o por compensación con las comisiones que os corresponden.\n\nUn cordial saludo,\n${o.from}`
+   fact_body:o=>`Estimados,\n\nOs adjuntamos nuestra factura ${o.num} correspondiente ${/^el /.test(o.scope)?"al "+o.scope.slice(3):"a "+o.scope}: parte de Artesanos Verdes (materiales + 50 % del margen), cobrada directamente por vosotros al cliente.\n\nBase imponible: ${o.ht}\nIVA (${o.iva} %): ${o.tva}\nTotal factura: ${o.ttc}\n\nPago por transferencia${o.iban?" (IBAN "+o.iban+")":""} a la recepción, o por compensación con las comisiones que os corresponden.\n\nUn cordial saludo,\n${o.from}`
  }
 };
 
